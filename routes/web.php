@@ -11,7 +11,9 @@ use App\Http\Controllers\DoctoralController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\IipLogController;
 use App\Http\Controllers\ImageController;
+use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\InstituteDirectorController;
 use App\Http\Controllers\InstituteHistoryController;
 use App\Http\Controllers\InstituteStructureController;
@@ -19,11 +21,14 @@ use App\Http\Controllers\InternationalCollaborationController;
 use App\Http\Controllers\LaboratoryController;
 use App\Http\Controllers\LaboratoryTeamController;
 use App\Http\Controllers\LeadershipController;
+use App\Http\Controllers\MeasurementController;
+use App\Http\Controllers\MonitoringPointController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicationController;
+use App\Http\Controllers\RadiationStatusController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScientificActivityController;
 use App\Http\Controllers\ScientificCouncilController;
@@ -141,6 +146,20 @@ Route::middleware('auth')->group(function () {
         Route::put('social-links', [SocialLinkController::class, 'update'])
             ->middleware('permission:'.$menuPermissions['social-links'])
             ->name('social-links.update');
+
+        Route::prefix('radiation')->name('radiation.')
+            ->middleware('permission:'.$menuPermissions['radiation'])
+            ->group(function () {
+                Route::get('/', RadiationStatusController::class)->name('index');
+                Route::resource('measurements', MeasurementController::class)->only(['index', 'create', 'store', 'destroy']);
+                Route::resource('points', MonitoringPointController::class)->except(['show', 'destroy']);
+                Route::resource('incidents', IncidentController::class)->only(['index', 'create', 'store']);
+                Route::patch('incidents/{incident}/close', [IncidentController::class, 'close'])->name('incidents.close');
+            });
+        Route::get('iip-logs', IipLogController::class)
+            ->middleware('permission:'.$menuPermissions['iip-logs'])
+            ->name('iip-logs.index');
+
         Route::resource('users', UserController::class)
             ->middleware('permission:'.$menuPermissions['users']);
         Route::resource('roles', RoleController::class)

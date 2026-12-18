@@ -39,6 +39,8 @@ use App\Http\Controllers\Api\StatApiController;
 use App\Http\Controllers\Api\StructureApiController;
 use App\Http\Controllers\Api\VideoGalleryApiController;
 use App\Http\Controllers\Api\WorkActivityApiController;
+use App\Http\Controllers\Iip\HealthController;
+use App\Http\Controllers\Iip\RadiationMonitoringController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -94,3 +96,14 @@ Route::get('publications/{id}', [PublicationApiController::class, 'show']);
 Route::get('council-members', [CouncilMemberApiController::class, 'index']);
 Route::get('stats', [StatApiController::class, 'index']);
 Route::get('social-links', [SocialLinkApiController::class, 'index']);
+
+/*
+ * "Raqamli hukumat" IIP/RMP (egov) servislari. Jamoat API'laridan farqli: faqat ruxsat etilgan
+ * IP manzillardan va Basic Auth bilan ochiladi. Tartib: jurnal -> IP -> Basic Auth -> servis.
+ */
+Route::prefix('iip/v1')
+    ->middleware(['iip.log', 'iip.ip', 'iip.auth'])
+    ->group(function () {
+        Route::match(['get', 'post'], 'radiation-monitoring', RadiationMonitoringController::class);
+        Route::get('health', HealthController::class);
+    });

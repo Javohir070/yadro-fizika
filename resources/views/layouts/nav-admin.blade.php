@@ -448,6 +448,88 @@
 </li>
 @endcan
 
+@can('Radiatsion monitoring')
+@php
+    $radiationActive = request()->is('admin/radiation*');
+@endphp
+<li class="nav-item">
+    <div class="nav-item-wrapper">
+        <a class="nav-link dropdown-indicator label-1 {{ $radiationActive ? '' : 'collapsed' }}"
+            href="#nv-radiation" role="button" data-bs-toggle="collapse"
+            aria-expanded="{{ $radiationActive ? 'true' : 'false' }}" aria-controls="nv-radiation">
+            <div class="d-flex align-items-center">
+                <span class="dropdown-indicator-icon-wrapper">
+                    <span class="fas fa-caret-right dropdown-indicator-icon"></span>
+                </span>
+                <span class="nav-link-icon">
+                    <span data-feather="activity" style="height: 20px; width: 20px;"></span>
+                </span>
+                <span class="nav-link-text-wrapper">
+                    <span class="nav-link-text">Radiatsion monitoring</span>
+                </span>
+            </div>
+        </a>
+        <div class="parent-wrapper label-1">
+            <ul class="nav collapse parent {{ $radiationActive ? 'show' : '' }}" data-bs-parent="#navbarVerticalNav"
+                id="nv-radiation">
+                <li class="collapsed-nav-item-title d-none">Radiatsion monitoring</li>
+
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->is('admin/radiation') ? 'active' : '' }}"
+                        href="{{ route('admin.radiation.index') }}">
+                        <div class="d-flex align-items-center">
+                            <span class="nav-link-text">Umumiy holat</span>
+                        </div>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->is('admin/radiation/measurements*') ? 'active' : '' }}"
+                        href="{{ route('admin.radiation.measurements.index') }}">
+                        <div class="d-flex align-items-center">
+                            <span class="nav-link-text">O'lchovlar</span>
+                        </div>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->is('admin/radiation/points*') ? 'active' : '' }}"
+                        href="{{ route('admin.radiation.points.index') }}">
+                        <div class="d-flex align-items-center">
+                            <span class="nav-link-text">O'lchov nuqtalari</span>
+                        </div>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->is('admin/radiation/incidents*') ? 'active' : '' }}"
+                        href="{{ route('admin.radiation.incidents.index') }}">
+                        <div class="d-flex align-items-center">
+                            <span class="nav-link-text">Avariya holatlari</span>
+                        </div>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</li>
+@endcan
+
+@can('IIP jurnali')
+<li class="nav-item">
+    <div class="nav-item-wrapper">
+        <a class="nav-link label-1 {{ request()->is('admin/iip-logs*') ? 'active' : '' }}"
+            href="{{ route('admin.iip-logs.index') }}" role="button" data-bs-toggle="" aria-expanded="false">
+            <div class="d-flex align-items-center">
+                <span class="nav-link-icon">
+                    <span data-feather="file-text" style="height: 20px; width: 20px;"></span>
+                </span>
+                <span class="nav-link-text-wrapper">
+                    <span class="nav-link-text">IIP jurnali</span>
+                </span>
+            </div>
+        </a>
+    </div>
+</li>
+@endcan
+
 @php
     $settingsActive = request()->is('admin/users*', 'admin/roles*', 'admin/permissions*');
     $canViewSettings = auth()->user()?->can('Sozlamalar')

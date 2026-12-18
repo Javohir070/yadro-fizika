@@ -28,6 +28,8 @@ return [
         'video-gallers' => 'Video galereya',
         'stats' => 'Statistika bloklari',
         'social-links' => 'Ijtimoiy tarmoqlar',
+        'radiation' => 'Radiatsion monitoring',
+        'iip-logs' => 'IIP jurnali',
         'users' => 'Foydalanuvchilar',
         'roles' => 'Rollar',
         'permissions' => 'Ruxsatlar',
