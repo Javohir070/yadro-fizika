@@ -15,22 +15,18 @@ class RadiationStatusController extends Controller
         $points = MonitoringPoint::query()
             ->where('faol', true)
             ->with('latestMeasurement')
+            ->withThisMonthCount()
             ->orderBy('obyekt')
             ->orderBy('nomi')
             ->get();
-
-        // Ma'lumot har oy kiritiladi: oy Toshkent vaqti bo'yicha boshlanadi
-        $month = LocalTime::now()->startOfMonth();
 
         return view('admin.radiation.index', [
             'overall' => $status->overall(),
             'points' => $points,
             // O'lchovsiz yoki me'yorsiz nuqta umumiy holatni oshirmaydi, shuning uchun xodim buni ko'rishi kerak
             'unassessed' => $points->filter(fn (MonitoringPoint $point) => ! $point->latestMeasurement?->holat_kodi)->count(),
-            'month' => $month,
-            'missingThisMonth' => $points
-                ->reject(fn (MonitoringPoint $point) => $point->latestMeasurement?->olchangan_vaqt->gte($month))
-                ->pluck('id'),
+            'month' => LocalTime::now(),
+            'filledThisMonth' => $points->where('shu_oy_soni', '>', 0)->count(),
             'activeIncidents' => Incident::query()->active()->count(),
         ]);
     }

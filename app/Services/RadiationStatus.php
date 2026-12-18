@@ -136,15 +136,7 @@ class RadiationStatus
             ->orderByDesc('xavf_darajasi_kodi')
             ->orderByDesc('boshlangan_vaqt')
             ->get()
-            ->map(fn (Incident $incident) => [
-                'id' => $incident->id,
-                'xavf_darajasi_kodi' => $incident->xavf_darajasi_kodi,
-                'xavf_darajasi' => $incident->xavf_darajasi,
-                'obyekt' => $incident->obyekt,
-                'boshlangan_vaqt' => $this->iipTime($incident->boshlangan_vaqt),
-                'tavsif' => $incident->tavsif,
-                'korilgan_choralar' => $incident->korilgan_choralar,
-            ])
+            ->map(fn (Incident $incident) => $incident->iipFields())
             ->all();
     }
 

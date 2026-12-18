@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\IipRequestLog;
 use App\Models\Incident;
 use App\Models\MonitoringPoint;
+use App\Models\MonthlyReport;
 use App\Services\RadiationStatus;
 use App\Support\LocalTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,12 +91,103 @@ class IipRadiationApiTest extends TestCase
         $this->assertSame(['natija_kodi', 'tavsif', 'transaction_id', 'data'], array_keys($response->json()));
         $this->assertSame([
             'tashkilot_nomi', 'umumiy_holat_kodi', 'umumiy_holat', 'oxirgi_olchov_vaqti',
-            'davr_boshi', 'davr_oxiri', 'faol_avariya_holatlari', 'olchovlar',
+            'davr_boshi', 'davr_oxiri', 'faol_avariya_holatlari', 'olchovlar', 'oylik_hisobotlar',
         ], array_keys($response->json('data')));
         $this->assertSame([
             'olchangan_vaqt', 'obyekt', 'nuqta', 'olchov_turi_kodi', 'olchov_turi', 'qiymat', 'birlik',
             'ogohlantirish_darajasi', 'nazorat_darajasi', 'holat_kodi', 'holat', 'xizmat_kodi', 'xizmat',
         ], array_keys($response->json('data.olchovlar.0')));
+        $this->assertSame([
+            'hisobot_davri', 'hisobot_davri_nomi', 'oylik_holat_kodi', 'oylik_holat', 'olchovlar_soni',
+            'xulosa', 'xulosa_sanasi', 'avariya_holatlari',
+        ], array_keys($response->json('data.oylik_hisobotlar.0')));
+    }
+
+    public function test_month_can_be_requested_like_2026_11(): void
+    {
+        $this->record(0.2, '2026-10-31 23:59');
+        $this->record(0.4, '2026-11-01 00:00'); // UTC da hali oktabr
+        $this->record(0.1, '2026-11-30 23:59');
+        MonthlyReport::query()->create(['davr' => '2026-11', 'xulosa' => 'Vaziyat barqaror']);
+
+        $this->send(['hisobot_davri' => '2026-11'])
+            ->assertOk()
+            ->assertJsonPath('data.davr_boshi', '2026-11-01')
+            ->assertJsonPath('data.davr_oxiri', '2026-11-30')
+            ->assertJsonCount(2, 'data.olchovlar')
+            ->assertJsonPath('data.oylik_hisobotlar', [[
+                'hisobot_davri' => '2026-11',
+                'hisobot_davri_nomi' => 'Noyabr 2026',
+                'oylik_holat_kodi' => 2,
+                'oylik_holat' => 'Ogohlantirish',
+                'olchovlar_soni' => 2,
+                'xulosa' => 'Vaziyat barqaror',
+                'xulosa_sanasi' => '2026-12-19',
+                'avariya_holatlari' => [],
+            ]]);
+    }
+
+    /** Oylik holat shu oyniki: bugungi ogohlantirish o'tgan oyga o'tmaydi, o'lchovsiz oy "me'yorda" deyilmaydi */
+    public function test_each_month_has_its_own_level(): void
+    {
+        $this->record(0.9, '2026-12-19 00:05');
+        $this->record(0.1, '2026-11-10 10:00');
+
+        $months = collect($this->send()->json('data.oylik_hisobotlar'));
+
+        $this->assertSame(['2026-12', '2026-11', '2026-10'], $months->pluck('hisobot_davri')->all());
+        $this->assertSame([3, 1, null], $months->pluck('oylik_holat_kodi')->all());
+        $this->assertSame(['Avariya xavfi', 'Me’yorda', null], $months->pluck('oylik_holat')->all());
+        $this->assertSame([2, 1, 0], $months->pluck('olchovlar_soni')->all());
+    }
+
+    public function test_measurement_without_limits_does_not_make_the_month_normal(): void
+    {
+        $this->gamma->update(['ogohlantirish_darajasi' => null, 'nazorat_darajasi' => null]);
+        $this->record(0.1, '2026-11-10 10:00');
+
+        $this->send(['hisobot_davri' => '2026-11'])
+            ->assertJsonPath('data.oylik_hisobotlar.0.olchovlar_soni', 1)
+            ->assertJsonPath('data.oylik_hisobotlar.0.oylik_holat_kodi', null);
+    }
+
+    /** Oy ichida boshlanib tugagan avariya ham egovga ko'rinishi shart */
+    public function test_closed_incident_is_reported_in_every_month_it_touched(): void
+    {
+        Incident::query()->create([
+            'xavf_darajasi_kodi' => 4, 'obyekt' => 'Atom reaktori', 'tavsif' => 'Sinov holati',
+            'boshlangan_vaqt' => LocalTime::toApp('2026-10-31 23:00'), 'tugagan_vaqt' => LocalTime::toApp('2026-11-01 01:00'),
+            'yakuniy_izoh' => 'Bartaraf etildi', 'xabar_berilgan_tashkilotlar' => 'Ichki maʼlumot',
+        ]);
+
+        $response = $this->send()->assertJsonPath('data.faol_avariya_holatlari', []);
+        $months = collect($response->json('data.oylik_hisobotlar'))->keyBy('hisobot_davri');
+
+        $this->assertSame([], $months['2026-12']['avariya_holatlari']);
+        $this->assertSame(4, $months['2026-11']['oylik_holat_kodi']);
+        $this->assertSame(4, $months['2026-10']['oylik_holat_kodi']);
+        $incident = $months['2026-11']['avariya_holatlari'][0];
+        $this->assertSame([
+            'id', 'xavf_darajasi_kodi', 'xavf_darajasi', 'obyekt', 'boshlangan_vaqt', 'tavsif', 'korilgan_choralar',
+            'tugagan_vaqt', 'yakuniy_izoh',
+        ], array_keys($incident));
+        $this->assertSame('2026-11-01 01:00:00', $incident['tugagan_vaqt']);
+        $this->assertStringNotContainsString('Ichki', $response->getContent());
+    }
+
+    public function test_active_incident_belongs_to_the_current_month_and_future_months_are_not_reported(): void
+    {
+        Incident::query()->create([
+            'xavf_darajasi_kodi' => 2, 'obyekt' => 'Atom reaktori', 'tavsif' => 'Sinov holati',
+            'boshlangan_vaqt' => LocalTime::toApp('2026-12-01 10:00'),
+        ]);
+
+        $months = $this->send(['sana_dan' => '2026-11-15', 'sana_gacha' => '2027-02-10'])->json('data.oylik_hisobotlar');
+
+        $this->assertSame(['2026-12', '2026-11'], array_column($months, 'hisobot_davri'));
+        $this->assertNull($months[0]['avariya_holatlari'][0]['tugagan_vaqt']);
+        $this->assertSame([], $months[1]['avariya_holatlari']);
+        $this->send(['hisobot_davri' => '2027-01'])->assertOk()->assertJsonPath('data.oylik_hisobotlar', []);
     }
 
     public function test_staff_name_is_never_exposed(): void
@@ -188,6 +280,10 @@ class IipRadiationApiTest extends TestCase
             'sana massiv' => [['sana_gacha' => ['2026-12-18']], 'sana_gacha'],
             'davr teskari' => [['sana_dan' => '2026-12-10', 'sana_gacha' => '2026-12-01'], 'sana_dan'],
             'davr 367 kun' => [['sana_dan' => '2025-01-01', 'sana_gacha' => '2026-01-02'], 'sana_dan'],
+            'oy formati' => [['hisobot_davri' => '12.2026'], 'hisobot_davri'],
+            '13-oy' => [['hisobot_davri' => '2026-13'], 'hisobot_davri'],
+            'oy massiv' => [['hisobot_davri' => ['2026-12']], 'hisobot_davri'],
+            'oy va sana birga' => [['hisobot_davri' => '2026-12', 'sana_dan' => '2026-12-01'], 'hisobot_davri'],
             'noma\'lum tur' => [['olchov_turi' => 'nomalum'], 'olchov_turi'],
             'tur massiv' => [['olchov_turi' => ['gamma_fon']], 'olchov_turi'],
         ];

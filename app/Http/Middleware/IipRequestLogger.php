@@ -65,7 +65,7 @@ class IipRequestLogger
     private function params(Request $request): ?string
     {
         $parts = [];
-        foreach (['sana_dan', 'sana_gacha', 'olchov_turi'] as $key) {
+        foreach (['hisobot_davri', 'sana_dan', 'sana_gacha', 'olchov_turi'] as $key) {
             $value = $request->input($key);
             if (is_scalar($value) && (string) $value !== '') {
                 $parts[] = $key.'='.mb_substr(mb_scrub((string) $value, 'UTF-8'), 0, 40);

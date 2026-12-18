@@ -25,10 +25,11 @@
                             <option value="">— tanlang —</option>
                             @foreach ($points as $point)
                                 <option value="{{ $point->id }}" @selected(old('monitoring_point_id') == $point->id)>
-                                    {{ $point->obyekt }} — {{ $point->nomi }} ({{ $point->birlik }})
+                                    {{ $point->obyekt }} — {{ $point->nomi }} ({{ $point->birlik }}) — shu oy {{ $point->shu_oy_soni }} ta kiritilgan
                                 </option>
                             @endforeach
                         </select>
+                        <div class="form-text">Hisobot oylik, lekin o'tkazilgan har bir o'lchov alohida kiritiladi.</div>
                         @error('monitoring_point_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-3">

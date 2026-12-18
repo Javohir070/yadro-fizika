@@ -36,7 +36,7 @@
                         @csrf
                         @method('PATCH')
                         <div class="col-md">
-                            <label class="form-label" for="yakuniy_izoh_{{ $incident->id }}">Yakuniy izoh</label>
+                            <label class="form-label" for="yakuniy_izoh_{{ $incident->id }}">Yakuniy izoh (oylik hisobotda egovga beriladi)</label>
                             <input id="yakuniy_izoh_{{ $incident->id }}" type="text" name="yakuniy_izoh" maxlength="5000" required class="form-control">
                         </div>
                         <div class="col-md-auto">

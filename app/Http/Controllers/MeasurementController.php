@@ -22,10 +22,9 @@ class MeasurementController extends Controller
             ->with('point')
             ->when($filters['nuqta'] ?? null, fn ($query, $id) => $query->where('monitoring_point_id', $id))
             ->when(isset($filters['holat']), fn ($query) => $query->where('holat_kodi', $filters['holat']))
-            ->when($filters['sana_dan'] ?? null, fn ($query, $day) => $query
-                ->where('olchangan_vaqt', '>=', LocalTime::toApp(LocalTime::parse($day)->startOfDay())))
-            ->when($filters['sana_gacha'] ?? null, fn ($query, $day) => $query
-                ->where('olchangan_vaqt', '<=', LocalTime::toApp(LocalTime::parse($day)->endOfDay())))
+            ->when($filters['oy'] ?? null, fn ($query, $month) => $query
+                ->where('olchangan_vaqt', '>=', LocalTime::toApp("$month-01"))
+                ->where('olchangan_vaqt', '<', LocalTime::toApp(LocalTime::parse("$month-01")->addMonth())))
             ->orderByDesc('olchangan_vaqt')
             ->orderByDesc('id')
             ->paginate(30)
@@ -41,7 +40,12 @@ class MeasurementController extends Controller
     public function create(): View
     {
         return view('admin.radiation.measurements.create', [
-            'points' => MonitoringPoint::query()->where('faol', true)->orderBy('obyekt')->orderBy('nomi')->get(),
+            'points' => MonitoringPoint::query()
+                ->where('faol', true)
+                ->withThisMonthCount()
+                ->orderBy('obyekt')
+                ->orderBy('nomi')
+                ->get(),
             'xizmatlar' => RadiationCatalogs::XIZMAT,
         ]);
     }

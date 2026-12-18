@@ -40,9 +40,9 @@
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100">
                     <div class="card-body">
-                        <div class="text-body-tertiary mb-2">Shu oy ({{ $month->format('m.Y') }}) o'lchov kiritilgan</div>
-                        <div class="fs-6 fw-semibold">{{ $points->count() - $missingThisMonth->count() }} / {{ $points->count() }} nuqta</div>
-                        <a href="{{ route('admin.radiation.measurements.index', ['sana_dan' => $month->format('Y-m-d')]) }}">Shu oy o'lchovlari</a>
+                        <div class="text-body-tertiary mb-2">Shu oy ({{ \App\Support\LocalTime::month($month) }}) o'lchov kiritilgan</div>
+                        <div class="fs-6 fw-semibold">{{ $filledThisMonth }} / {{ $points->count() }} nuqta</div>
+                        <a href="{{ route('admin.radiation.measurements.index', ['oy' => $month->format('Y-m')]) }}">Shu oy o'lchovlari</a>
                     </div>
                 </div>
             </div>
@@ -94,7 +94,9 @@
                                 </td>
                                 <td class="text-nowrap">
                                     {{ \App\Support\LocalTime::format($last?->olchangan_vaqt) ?? '—' }}
-                                    @if ($missingThisMonth->contains($point->id))
+                                    @if ($point->shu_oy_soni > 0)
+                                        <div class="text-body-tertiary">Shu oy: {{ $point->shu_oy_soni }} ta</div>
+                                    @else
                                         <div class="text-warning-emphasis text-wrap">Shu oy kiritilmagan</div>
                                     @endif
                                 </td>

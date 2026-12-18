@@ -21,13 +21,12 @@ class MeasurementListRequest extends FormRequest
         return [
             'nuqta' => ['nullable', 'integer'],
             'holat' => ['nullable', Rule::in(array_keys(RadiationCatalogs::OLCHOV_HOLATI))],
-            'sana_dan' => ['nullable', 'date_format:Y-m-d'],
-            'sana_gacha' => ['nullable', 'date_format:Y-m-d'],
+            'oy' => ['nullable', 'date_format:Y-m'],
         ];
     }
 
     public function attributes(): array
     {
-        return ['nuqta' => 'Nuqta', 'holat' => 'Holat', 'sana_dan' => 'Sanadan', 'sana_gacha' => 'Sanagacha'];
+        return ['nuqta' => 'Nuqta', 'holat' => 'Holat', 'oy' => 'Oy'];
     }
 }

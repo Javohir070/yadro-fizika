@@ -11,6 +11,11 @@ use Illuminate\Support\Carbon;
  */
 final class LocalTime
 {
+    private const MONTHS = [
+        1 => 'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+        'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr',
+    ];
+
     public static function now(): Carbon
     {
         return now(config('iip.timezone'));
@@ -34,5 +39,13 @@ final class LocalTime
     public static function format(?CarbonInterface $value, string $format = 'd.m.Y H:i'): ?string
     {
         return $value?->copy()->setTimezone(config('iip.timezone'))->format($format);
+    }
+
+    /** "Dekabr 2026" — vaqt Toshkent bo'yicha qaysi oyga tushishi */
+    public static function month(CarbonInterface $value): string
+    {
+        $local = $value->copy()->setTimezone(config('iip.timezone'));
+
+        return self::MONTHS[$local->month].' '.$local->year;
     }
 }

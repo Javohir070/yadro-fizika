@@ -23,6 +23,7 @@ use App\Http\Controllers\LaboratoryTeamController;
 use App\Http\Controllers\LeadershipController;
 use App\Http\Controllers\MeasurementController;
 use App\Http\Controllers\MonitoringPointController;
+use App\Http\Controllers\MonthlyReportController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PermissionController;
@@ -155,6 +156,8 @@ Route::middleware('auth')->group(function () {
                 Route::resource('points', MonitoringPointController::class)->except(['show', 'destroy']);
                 Route::resource('incidents', IncidentController::class)->only(['index', 'create', 'store']);
                 Route::patch('incidents/{incident}/close', [IncidentController::class, 'close'])->name('incidents.close');
+                Route::resource('reports', MonthlyReportController::class)->only(['index', 'edit', 'update'])
+                    ->parameters(['reports' => 'davr'])->where(['davr' => '20\d{2}-(0[1-9]|1[0-2])']);
             });
         Route::get('iip-logs', IipLogController::class)
             ->middleware('permission:'.$menuPermissions['iip-logs'])

@@ -506,6 +506,14 @@
                         </div>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->is('admin/radiation/reports*') ? 'active' : '' }}"
+                        href="{{ route('admin.radiation.reports.index') }}">
+                        <div class="d-flex align-items-center">
+                            <span class="nav-link-text">Oylik hisobot</span>
+                        </div>
+                    </a>
+                </li>
             </ul>
         </div>
     </div>

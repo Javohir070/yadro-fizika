@@ -28,8 +28,12 @@ API javobi `IIP_TIMEZONE` (standart `Asia/Tashkent`) bo'yicha bo'ladi.
 - O'lchov paytidagi chegaralar o'lchov bilan birga saqlanadi; keyin me'yor o'zgarsa, eski holat o'zgarmaydi.
 - O'lchagan xodim ismi API'da berilmaydi.
 - Testlar faqat `:memory:` bazada ishlaydi; aks holda darhol to'xtaydi.
-- Ma'lumot har oy beriladi (har kuni emas): davr ko'rsatilmasa API oxirgi 62 kunni qaytaradi, panel shu oy
-  o'lchov kiritilmagan nuqtalarni ko'rsatadi. TY 6.1-jadvalida ham "oxirgi 62 kun" deb yozilgan.
+- Hisobot oylik, o'lchov esa ko'proq o'tkaziladi (toifalangan obyektlarda haftasiga 2 marta) va har biri alohida kiritiladi.
+- Davr ko'rsatilmasa API oxirgi 62 kunni qaytaradi (joriy va o'tgan oy to'liq); TY 6.1-jadvalida ham shunday.
+- Oy `hisobot_davri=2026-12` bilan so'raladi (`sana_dan`/`sana_gacha` bilan birga emas). Ulanish usuli Seysmologiya institutining tasdiqlangan yo'riqnomasidagidek: GET/POST, PUSH yo'q.
+- `oylik_hisobotlar`: har bir oyning o'z holati, o'lchovlar soni, barcha avariyalari (yopilganlari ham, yakuniy izohi bilan) va xodim yozgan xulosa. Bazada faqat xulosa saqlanadi, qolgani har safar hisoblanadi.
+- Baholangan o'lchov ham, avariya ham bo'lmagan oyning holati `null`: "me'yorda" deb berilmaydi.
+- Panel har nuqtaga shu oy nechta o'lchov kiritilganini ko'rsatadi, o'lchovlar ro'yxati oylar bo'yicha guruhlanadi.
 
 ## Bu ishga kirmaydi
 IMUT tarmog'i, server nginx sozlamasi, STIR, qaror bandi va TY imzolari.

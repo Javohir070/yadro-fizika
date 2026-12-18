@@ -6,6 +6,7 @@ use App\Models\IipRequestLog;
 use App\Models\Incident;
 use App\Models\Measurement;
 use App\Models\MonitoringPoint;
+use App\Models\MonthlyReport;
 use App\Models\User;
 use App\Services\RadiationStatus;
 use App\Support\LocalTime;
@@ -92,7 +93,7 @@ class RadiationPanelTest extends TestCase
         foreach ([
             route('admin.radiation.index'),
             route('admin.radiation.measurements.index'),
-            route('admin.radiation.measurements.index', ['nuqta' => $this->point->id, 'holat' => 3, 'sana_dan' => '2026-12-19', 'sana_gacha' => '2026-12-19']),
+            route('admin.radiation.measurements.index', ['nuqta' => $this->point->id, 'holat' => 3, 'oy' => '2026-12']),
             route('admin.radiation.measurements.create'),
             route('admin.radiation.points.index'),
             route('admin.radiation.points.create'),
@@ -126,15 +127,36 @@ class RadiationPanelTest extends TestCase
             ->assertSee('NAZORAT DARAJASIDAN OSHGAN');
     }
 
-    public function test_date_filter_uses_tashkent_day(): void
+    public function test_measurements_are_listed_and_filtered_by_tashkent_month(): void
     {
-        app(RadiationStatus::class)->record($this->point, $this->measurement(['olchangan_vaqt' => now(), 'qiymat' => 0.1234]));
+        $record = fn (string $localTime, float $value) => app(RadiationStatus::class)
+            ->record($this->point, $this->measurement(['olchangan_vaqt' => LocalTime::toApp($localTime), 'qiymat' => $value]));
+        $record('2026-11-30 23:59', 0.1111);
+        $record('2026-12-01 00:00', 0.2222); // UTC da hali 30-noyabr
         $this->actingAs($this->userWith('radiation'));
 
-        $url = fn (string $day) => route('admin.radiation.measurements.index', ['sana_dan' => $day, 'sana_gacha' => $day]);
+        $url = fn (mixed $month) => route('admin.radiation.measurements.index', ['oy' => $month]);
 
-        $this->get($url('2026-12-19'))->assertSee('0.1234');
-        $this->get($url('2026-12-18'))->assertDontSee('0.1234');
+        $this->get($url(null))->assertSeeInOrder(['Dekabr 2026', '0.2222', 'Noyabr 2026', '0.1111']);
+        $this->get($url('2026-12'))->assertSee('0.2222')->assertDontSee('0.1111');
+        $this->get($url('2026-11'))->assertSee('0.1111')->assertDontSee('0.2222');
+        $this->get($url('2026-13'))->assertSessionHasErrors('oy');
+        $this->get($url(['2026-12']))->assertSessionHasErrors('oy');
+    }
+
+    public function test_form_shows_how_many_measurements_each_point_has_this_month(): void
+    {
+        $this->actingAs($this->userWith('radiation'));
+        $record = fn (string $localTime) => app(RadiationStatus::class)
+            ->record($this->point, $this->measurement(['olchangan_vaqt' => LocalTime::toApp($localTime)]));
+
+        $record('2026-11-30 23:59');
+        $this->get(route('admin.radiation.measurements.create'))->assertSee('shu oy 0 ta kiritilgan');
+
+        // Toifalangan obyektlarda o'lchov haftasiga 2 marta o'tkaziladi: oyiga bittadan ko'p bo'ladi
+        $record('2026-12-01 00:00');
+        $record('2026-12-04 10:00');
+        $this->get(route('admin.radiation.measurements.create'))->assertSee('shu oy 2 ta kiritilgan');
     }
 
     #[DataProvider('invalidMeasurements')]
@@ -273,7 +295,7 @@ class RadiationPanelTest extends TestCase
 
         $record('2026-11-30 23:59');
         $this->get(route('admin.radiation.index'))
-            ->assertSee('12.2026')
+            ->assertSee('Dekabr 2026')
             ->assertSee('0 / 1 nuqta')
             ->assertSee('Shu oy kiritilmagan');
 
@@ -281,7 +303,72 @@ class RadiationPanelTest extends TestCase
         $record('2026-12-01 00:00');
         $this->get(route('admin.radiation.index'))
             ->assertSee('1 / 1 nuqta')
+            ->assertSee('Shu oy: 1 ta')
             ->assertDontSee('Shu oy kiritilmagan');
+
+        $record('2026-12-04 10:00');
+        $this->get(route('admin.radiation.index'))
+            ->assertSee('1 / 1 nuqta')
+            ->assertSee('Shu oy: 2 ta');
+    }
+
+    public function test_monthly_reports_page_lists_the_last_12_months(): void
+    {
+        app(RadiationStatus::class)->record($this->point, $this->measurement(['olchangan_vaqt' => LocalTime::toApp('2026-11-10 10:00')]));
+        MonthlyReport::query()->create(['davr' => '2026-11', 'xulosa' => 'Noyabrda vaziyat barqaror']);
+
+        $this->actingAs($this->userWith('radiation'))
+            ->get(route('admin.radiation.reports.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Dekabr 2026', "O'lchov yo'q", 'Noyabr 2026', 'Avariya xavfi', 'Noyabrda vaziyat barqaror', 'Yanvar 2026'], false)
+            ->assertDontSee('Dekabr 2025')
+            ->assertDontSee('Yanvar 2027');
+    }
+
+    public function test_monthly_summary_is_saved_once_per_month_and_reaches_the_report(): void
+    {
+        $user = $this->userWith('radiation');
+        $this->actingAs($user);
+        $url = route('admin.radiation.reports.update', '2026-11');
+
+        $this->get(route('admin.radiation.reports.edit', '2026-11'))->assertOk()->assertSee('Noyabr 2026');
+        $this->put($url, ['xulosa' => 'Birinchi'])->assertRedirect(route('admin.radiation.reports.index'));
+        $this->put($url, ['xulosa' => 'Vaziyat barqaror', 'davr' => '2026-01'])->assertSessionHasNoErrors();
+
+        $report = MonthlyReport::query()->sole();
+        $this->assertSame(['2026-11', 'Vaziyat barqaror', $user->id], [$report->davr, $report->xulosa, $report->user_id]);
+        $this->get(route('admin.radiation.reports.edit', '2026-11'))->assertSee('Vaziyat barqaror');
+    }
+
+    public function test_monthly_summary_is_validated(): void
+    {
+        $this->actingAs($this->userWith('radiation'));
+
+        foreach (['', '   ', ['x'], str_repeat('a', 5001)] as $value) {
+            $this->put(route('admin.radiation.reports.update', '2026-11'), ['xulosa' => $value])->assertSessionHasErrors('xulosa');
+        }
+
+        $this->assertDatabaseCount('radiation_monthly_reports', 0);
+    }
+
+    public function test_future_or_invalid_month_has_no_report(): void
+    {
+        $this->actingAs($this->userWith('radiation'));
+
+        foreach (['2027-01', '2026-13', '2026-1', 'abc'] as $month) {
+            $this->get("/admin/radiation/reports/{$month}/edit")->assertNotFound();
+            $this->put("/admin/radiation/reports/{$month}", ['xulosa' => 'x'])->assertNotFound();
+        }
+
+        $this->assertDatabaseCount('radiation_monthly_reports', 0);
+    }
+
+    public function test_monthly_reports_need_the_radiation_permission(): void
+    {
+        $this->actingAs($this->userWith('iip-logs'));
+
+        $this->get(route('admin.radiation.reports.index'))->assertForbidden();
+        $this->put(route('admin.radiation.reports.update', '2026-11'), ['xulosa' => 'x'])->assertForbidden();
     }
 
     public function test_journal_shows_requests_in_tashkent_time_and_escapes_input(): void

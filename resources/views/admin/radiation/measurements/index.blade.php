@@ -5,7 +5,10 @@
 
     <div class="mb-9">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-            <h2 class="mb-0 fw-semibold">O'lchovlar</h2>
+            <div>
+                <h2 class="mb-1 fw-semibold">O'lchovlar</h2>
+                <div class="text-body-tertiary">Hisobot oylik, lekin o'tkazilgan har bir o'lchov alohida kiritiladi.</div>
+            </div>
             <a href="{{ route('admin.radiation.measurements.create') }}" class="btn btn-primary d-inline-flex align-items-center gap-2">
                 <i data-feather="plus" class="w-4 h-4"></i>
                 <span>Qo'shish</span>
@@ -33,15 +36,11 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-xl">
-                <label class="form-label" for="sana_dan">Sanadan</label>
-                <input id="sana_dan" type="date" name="sana_dan" value="{{ request('sana_dan') }}" class="form-control">
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label" for="oy">Oy</label>
+                <input id="oy" type="month" name="oy" value="{{ request('oy') }}" placeholder="2026-12" class="form-control">
             </div>
-            <div class="col-6 col-xl">
-                <label class="form-label" for="sana_gacha">Sanagacha</label>
-                <input id="sana_gacha" type="date" name="sana_gacha" value="{{ request('sana_gacha') }}" class="form-control">
-            </div>
-            <div class="col-12 col-xl-auto">
+            <div class="col-md-6 col-xl-auto">
                 <button type="submit" class="btn btn-outline-secondary">Saralash</button>
             </div>
         </form>
@@ -51,7 +50,7 @@
                 <table class="table mb-0">
                     <thead>
                         <tr>
-                            <th>Vaqt</th>
+                            <th>O'lchangan vaqt</th>
                             <th>Obyekt / nuqta</th>
                             <th>Qiymat</th>
                             <th>Ogohlantirish / nazorat</th>
@@ -61,7 +60,15 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @php $shownMonth = null; @endphp
                         @forelse ($measurements as $measurement)
+                            @php $month = \App\Support\LocalTime::month($measurement->olchangan_vaqt); @endphp
+                            @if ($month !== $shownMonth)
+                                @php $shownMonth = $month; @endphp
+                                <tr>
+                                    <th colspan="7" scope="rowgroup" class="bg-body-tertiary ps-2">{{ $month }}</th>
+                                </tr>
+                            @endif
                             <tr>
                                 <td class="text-nowrap">{{ \App\Support\LocalTime::format($measurement->olchangan_vaqt) }}</td>
                                 <td>{{ $measurement->point->obyekt }}<div class="text-body-tertiary">{{ $measurement->point->nomi }}</div></td>
